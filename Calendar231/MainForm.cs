@@ -121,7 +121,7 @@ public class MainForm : Form
 
     private void CheckWindowGeometry()
     {
-        if (IsDisposed || Disposing || !IsHandleCreated || WindowState == FormWindowState.Minimized)
+        if (IsDisposed || Disposing || !IsHandleCreated || WindowState != FormWindowState.Normal)
             return;
         if (!WindowGeometry.IsUsable(CurrentScreenBounds(), Screen.AllScreens.Select(s => s.WorkingArea)))
             RecoverWindow(true);
