@@ -1,0 +1,47 @@
+name: Build single EXE setup v1.0.2
+on:
+  push:
+    branches: ['fix/calendar-visibility-v1.0.2']
+    paths: ['.github/workflows/setup-v102.yml', 'Calendar231/**', 'installer/**', 'build.ps1']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  setup:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Ensure NSIS
+        shell: pwsh
+        run: |
+          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
+          if (-not (Test-Path $nsis)) { choco install nsis -y --no-progress; if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed' } }
+      - name: Build original-style installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./build.ps1
+          $file = 'artifacts/231Calendar_Setup_v1.0.2.exe'
+          if (!(Test-Path $file)) { throw 'Installer not found' }
+          Get-Item $file | Select-Object Name, Length
+          Get-FileHash $file -Algorithm SHA256
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: 231Calendar_Setup_v1.0.2
+          path: artifacts/231Calendar_Setup_v1.0.2.exe
+      - name: Save direct-download EXE in existing downloads directory
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Copy-Item artifacts/231Calendar_Setup_v1.0.2.exe downloads/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add downloads/231Calendar_Setup_v1.0.2.exe
+          git commit -m 'Add single EXE installer v1.0.2 [skip ci]'
+          if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
+          git push origin HEAD:fix/calendar-visibility-v1.0.2
+          if ($LASTEXITCODE -ne 0) { throw 'Push failed' }
