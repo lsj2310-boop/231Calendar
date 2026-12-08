@@ -40,5 +40,15 @@ foreach(var rgb in new[] { Color.FromArgb(32,33,36),Color.White,Color.FromArgb(1
     Check(Theme.FromHex(theme.ToHex())==theme,"Theme roundtrip");
     Check(theme.Back.A==255,"Theme alpha");
 }
+var primary = new Rectangle(0,0,1920,1040);
+var left = new Rectangle(-1920,0,1920,1040);
+var oldBounds = new Rectangle(-1800,50,900,700);
+Check(WindowGeometry.IsUsable(oldBounds, new[]{primary,left}),"Valid negative monitor coordinate");
+Check(!WindowGeometry.IsUsable(oldBounds, new[]{primary}),"Disconnected monitor");
+Check(!WindowGeometry.IsUsable(new Rectangle(0,-300,900,700),new[]{primary}),"Title bar off-screen");
+Check(!WindowGeometry.IsUsable(new Rectangle(0,0,900,0),new[]{primary}),"Invalid height");
+Check(!WindowGeometry.IsUsable(new Rectangle(0,0,4000,700),new[]{primary}),"Oversized window");
+Check(WindowGeometry.IsUsable(WindowGeometry.Default(primary,20,1000),new[]{primary}),"Default bounds");
+Check(WindowGeometry.IsUsable(WindowGeometry.Default(left,20,1000),new[]{left}),"Negative default bounds");
 Directory.Delete(AppSettings.DataFolder,true);
 Console.WriteLine("PASS: "+count+" assertions. Settings, transparency bounds, persistence, corruption recovery, isolated profile and theme roundtrips.");
