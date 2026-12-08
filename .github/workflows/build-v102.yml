@@ -1,0 +1,37 @@
+name: Build 231 Calendar v1.0.2
+on:
+  push:
+    branches: ['fix/calendar-visibility-v1.0.2']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          dotnet run --project tests/CoreChecks.csproj -c Release
+  windows:
+    runs-on: windows-latest
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish portable Windows x64
+        run: dotnet publish Calendar231/231Calendar.csproj -c Release -r win-x64 --self-contained true -o publish -p:DebugType=None -p:DebugSymbols=false
+      - name: Include license and source
+        shell: pwsh
+        run: |
+          Copy-Item LICENSE,README.md publish/
+          git archive --format=zip --output=publish/Source.zip HEAD Calendar231 tests LICENSE README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 231Calendar_v1.0.2_Windows_x64
+          path: publish/

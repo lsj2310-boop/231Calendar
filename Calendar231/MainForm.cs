@@ -36,6 +36,8 @@ public class MainForm : Form
     private DateTime? hoverHideDeadline;  // set while the panel is visible but the mouse has left it
     private int guardTick;                // periodic re-assert of click-through styles
     private int styleBurst;               // fast re-assert right after enabling (Chrome recreates windows)
+    private int geometryCheckTick;
+    private int attachmentGeneration;
     private int attachCheckTick;          // throttle for the behind-icons re-attach watchdog
     private bool attachedToDesktop;       // reparented into WorkerW (behind the desktop icons)
     private IntPtr attachedWorkerW;       // the specific WorkerW we parented into; its destruction = orphaned
@@ -104,16 +106,49 @@ public class MainForm : Form
         titleBar?.Reposition();
     }
 
-    private Rectangle InitialBounds()
-    {
-        if (settings.WinW > 0)
-            return new Rectangle(settings.WinX, settings.WinY, settings.WinW, settings.WinH);
+    private Rectangle DefaultBounds() =>
+        WindowGeometry.Default(Screen.PrimaryScreen!.WorkingArea, LogicalToDeviceUnits(20), LogicalToDeviceUnits(1000));
 
-        // default: right side of the primary work area (no handle yet: DeviceDpi is the primary's)
-        var wa = Screen.PrimaryScreen!.WorkingArea;
-        int gap = LogicalToDeviceUnits(20);
-        int w = Math.Min(LogicalToDeviceUnits(1000), wa.Width / 2);
-        return new Rectangle(wa.Right - w - gap, wa.Top + gap, w, wa.Height - 2 * gap);
+    private Rectangle SafeBounds(Rectangle bounds) =>
+        WindowGeometry.IsUsable(bounds, Screen.AllScreens.Select(s => s.WorkingArea))
+            ? bounds : DefaultBounds();
+
+    private Rectangle InitialBounds() =>
+        SafeBounds(new Rectangle(settings.WinX, settings.WinY, settings.WinW, settings.WinH));
+
+    // Use screen coordinates while parented to WorkerW. Never persist child coordinates.
+    private Rectangle CurrentScreenBounds() => attachedToDesktop ? boundsBeforeAttach : Bounds;
+
+    private void CheckWindowGeometry()
+    {
+        if (IsDisposed || Disposing || !IsHandleCreated || WindowState != FormWindowState.Normal)
+            return;
+        if (!WindowGeometry.IsUsable(CurrentScreenBounds(), Screen.AllScreens.Select(s => s.WorkingArea)))
+            RecoverWindow(true);
+    }
+
+    private void RecoverWindow(bool resetPosition)
+    {
+        if (IsDisposed || Disposing) return;
+        var desired = resetPosition ? DefaultBounds() : SafeBounds(CurrentScreenBounds());
+        // Disable the fragile desktop layer during recovery. The user can re-enable it later.
+        settings.BehindDesktopIcons = false;
+        SetClickThrough(false);
+        WindowState = FormWindowState.Normal;
+        maximizedBeforeAttach = false;
+        Bounds = desired;
+        boundsBeforeAttach = desired; // any pending detach callback uses the corrected geometry
+        normalBoundsBeforeAttach = desired;
+        settings.Transparency = Math.Clamp(settings.Transparency, 13, 255);
+        Show();
+        SetOpacity(1.0);
+        titleBar.Reposition();
+        NativeMethods.SetRedraw(Handle, true);
+        NativeMethods.RepaintAll(Handle);
+        BringToFront();
+        Activate();
+        SaveBounds();
+        settings.Save();
     }
 
     // moved to a monitor with another scale: keep the resize frame matched to it (the bar
@@ -240,6 +275,10 @@ public class MainForm : Form
         previewLook = false;  // widget mode shows the real look; interactive starts opaque again
         if (enable)
         {
+            if (WindowState == FormWindowState.Minimized)
+                WindowState = FormWindowState.Normal;
+            if (WindowState == FormWindowState.Normal)
+                Bounds = SafeBounds(Bounds);
             SaveBounds();  // no-op while maximized: the last normal bounds stay saved
             ApplyPadding();  // widget mode: no resize frame
             // opacity first: going layered makes Chrome recreate its input windows, which
@@ -247,7 +286,8 @@ public class MainForm : Form
             // tree and keeps re-asserting on every poll tick (~100ms) for the next ~2s to
             // catch any window Chrome recreates asynchronously — only this window's tree
             // goes transparent; the owned TitleBar stays clickable.
-            SetOpacity(settings.Transparency / 255.0);
+            ShowInTaskbar = false;
+            SetOpacity(Math.Clamp(settings.Transparency, 13, 255) / 255.0);
             NativeMethods.SendToBottom(Handle);
             if (settings.BehindDesktopIcons)
                 AttachToDesktop();
@@ -257,10 +297,20 @@ public class MainForm : Form
             DetachFromDesktop();  // interactive mode is always a normal top-level window
             styleBurst = 0;
             NativeMethods.DisableClickThrough(clickThroughApplied);
-            NativeMethods.RemoveExStyle(Handle, NativeMethods.WS_EX_NOACTIVATE);
+            ShowInTaskbar = true;
+            NativeMethods.RemoveExStyle(Handle, NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TRANSPARENT);
+            if (WindowState == FormWindowState.Minimized)
+                WindowState = FormWindowState.Normal;
+            if (WindowState == FormWindowState.Normal)
+            {
+                Bounds = SafeBounds(Bounds);
+                boundsBeforeAttach = Bounds;
+            }
             SetOpacity(1.0);
             ApplyPadding();  // side/bottom frame = resize grips
             hoverPanel.Hide();
+            Show();
+            BringToFront();
             Activate();
         }
         hoverPanel.UpdateState(enable);
@@ -331,8 +381,8 @@ public class MainForm : Form
 
         // a display-config change (resolution, monitor add/remove/power) recreates the
         // shell's WorkerW; re-attach promptly rather than waiting for the 1s watchdog
-        if (m.Msg == NativeMethods.WM_DISPLAYCHANGE && settings.BehindDesktopIcons && isClickThrough)
-            BeginInvoke(EnsureDesktopAttachment);
+        if (m.Msg == NativeMethods.WM_DISPLAYCHANGE && IsHandleCreated && !IsDisposed)
+            BeginInvoke(() => { CheckWindowGeometry(); EnsureDesktopAttachment(); });
 
         base.WndProc(ref m);
     }
@@ -390,7 +440,7 @@ public class MainForm : Form
     /// </summary>
     private void ApplyLook()
     {
-        SetOpacity(isClickThrough || previewLook ? settings.Transparency / 255.0 : 1.0);
+        SetOpacity(isClickThrough || previewLook ? Math.Clamp(settings.Transparency, 13, 255) / 255.0 : 1.0);
         titleBar.UpdateState(isClickThrough, Opacity);
         ApplyEdgeShadows();
     }
@@ -553,7 +603,9 @@ public class MainForm : Form
             WindowState = FormWindowState.Normal;
             Bounds = wa;
         }
-        boundsBeforeAttach = Bounds;
+        boundsBeforeAttach = SafeBounds(Bounds);
+        Bounds = boundsBeforeAttach;
+        int generation = ++attachmentGeneration;
 
         uint dpiBefore = NativeMethods.GetDpiForWindow(Handle);
         var pt = boundsBeforeAttach.Location;
@@ -571,6 +623,7 @@ public class MainForm : Form
         // resume painting in one clean repaint (no visible zoom-in/zoom-out).
         BeginInvoke(() =>
         {
+            if (generation != attachmentGeneration || IsDisposed) return;
             if (!attachedToDesktop)
             {
                 NativeMethods.SetRedraw(Handle, true);
@@ -593,21 +646,24 @@ public class MainForm : Form
     {
         if (!attachedToDesktop)
             return;
+        int generation = ++attachmentGeneration;
         NativeMethods.SetRedraw(Handle, false);
         NativeMethods.SetParent(Handle, IntPtr.Zero);
         attachedToDesktop = false;
         attachedWorkerW = IntPtr.Zero;
         try { webView.ZoomFactor = 1.0; } catch { }
+        boundsBeforeAttach = SafeBounds(boundsBeforeAttach);
         Bounds = boundsBeforeAttach;
         if (maximizedBeforeAttach)
         {
-            Bounds = normalBoundsBeforeAttach;  // seed RestoreBounds with the original rect
+            Bounds = SafeBounds(normalBoundsBeforeAttach);  // seed RestoreBounds with a valid rect
             WindowState = FormWindowState.Maximized;
             maximizedBeforeAttach = false;
         }
         // same DPI-context swap in reverse; re-assert geometry after messages drain
         BeginInvoke(() =>
         {
+            if (generation != attachmentGeneration || IsDisposed) return;
             if (attachedToDesktop)
             {
                 NativeMethods.SetRedraw(Handle, true);
@@ -643,10 +699,12 @@ public class MainForm : Form
         if (attachedToDesktop)
         {
             // our WorkerW was destroyed: return to a valid top-level state at known-good bounds
+            ++attachmentGeneration;
             NativeMethods.SetParent(Handle, IntPtr.Zero);
+            NativeMethods.SetRedraw(Handle, true);
             attachedToDesktop = false;
             attachedWorkerW = IntPtr.Zero;
-            Bounds = boundsBeforeAttach;
+            Bounds = SafeBounds(boundsBeforeAttach);
         }
         AttachToDesktop();
     }
@@ -715,6 +773,11 @@ public class MainForm : Form
 
     private void CheckMouseHover()
     {
+        if (++geometryCheckTick >= 10)
+        {
+            geometryCheckTick = 0;
+            CheckWindowGeometry();
+        }
         // interactive mode: controls are integrated in the title bar; the corner panel only
         // shows as a settings preview, which just has to time out
         if (!isClickThrough)
@@ -826,6 +889,9 @@ public class MainForm : Form
     private void SetupTray()
     {
         var menu = new ContextMenuStrip();
+        menu.Items.Add("캘린더 강제 표시", null, (_, _) => RecoverWindow(false));
+        menu.Items.Add("창 위치 초기화", null, (_, _) => RecoverWindow(true));
+        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("편집 / 위젯 모드 전환", null, (_, _) => ToggleClickThrough());
         menu.Items.Add("설정…", null, (_, _) => ShowSettings());
         menu.Items.Add(new ToolStripSeparator());
@@ -835,7 +901,7 @@ public class MainForm : Form
         tray.Text = "231 Calendar";
         tray.ContextMenuStrip = menu;
         tray.Visible = true;
-        tray.DoubleClick += (_, _) => ShowSettings();
+        tray.DoubleClick += (_, _) => RecoverWindow(false);
     }
 
     public void ShowSettings()
@@ -848,10 +914,11 @@ public class MainForm : Form
     {
         if (WindowState != FormWindowState.Normal)
             return;
-        settings.WinX = Bounds.X;
-        settings.WinY = Bounds.Y;
-        settings.WinW = Bounds.Width;
-        settings.WinH = Bounds.Height;
+        var rect = SafeBounds(CurrentScreenBounds());
+        settings.WinX = rect.X;
+        settings.WinY = rect.Y;
+        settings.WinW = rect.Width;
+        settings.WinH = rect.Height;
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
@@ -859,7 +926,7 @@ public class MainForm : Form
         hoverPoll.Stop();
         // while attached, Bounds are WorkerW-relative and the window can't have moved
         // since attach anyway — the entering-widget-mode SaveBounds already captured them
-        if (isClickThrough && !attachedToDesktop)
+        if (!attachedToDesktop)
             SaveBounds();
         settings.Save();
         tray.Visible = false;

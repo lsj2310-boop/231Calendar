@@ -8,7 +8,7 @@ Unicode true
   !define PAYLOAD "..\..\..\build\publish"
 !endif
 !ifndef OUTPUT
-  !define OUTPUT "231Calendar_Setup_v1.0.1.exe"
+  !define OUTPUT "231Calendar_Setup_v1.0.2.exe"
 !endif
 Name "231 Calendar"
 Caption "231 Calendar 설치"
@@ -18,10 +18,10 @@ InstallDirRegKey HKCU "Software\231Calendar" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 ManifestDPIAware true
-VIProductVersion "1.0.1.0"
+VIProductVersion "1.0.2.0"
 VIAddVersionKey /LANG=1042 "ProductName" "231 Calendar"
 VIAddVersionKey /LANG=1042 "FileDescription" "231 Calendar 설치 프로그램"
-VIAddVersionKey /LANG=1042 "FileVersion" "1.0.1"
+VIAddVersionKey /LANG=1042 "FileVersion" "1.0.2"
 VIAddVersionKey /LANG=1042 "LegalCopyright" "Copyright (C) 2026 Lee Sang Il (231 Calendar modifications); original code Copyright (C) 2026 Mahdi Kazemiesfahani; AGPL-3.0-or-later"
 !define MUI_ICON "..\Calendar231\app.ico"
 !define MUI_UNICON "..\Calendar231\app.ico"
@@ -81,7 +81,7 @@ Section "231 Calendar" SEC_MAIN
   CreateShortcut "$DESKTOP\231 Calendar.lnk" "$INSTDIR\231Calendar.exe"
   WriteRegStr HKCU "Software\231Calendar" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\231Calendar" "DisplayName" "231 Calendar"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\231Calendar" "DisplayVersion" "1.0.1"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\231Calendar" "DisplayVersion" "1.0.2"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\231Calendar" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\231Calendar" "DisplayIcon" "$INSTDIR\231Calendar.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\231Calendar" "InstallLocation" "$INSTDIR"

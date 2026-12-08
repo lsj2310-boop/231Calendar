@@ -16,3 +16,10 @@ The calendar itself remains the Google Calendar website rendered by WebView2. Ou
 - Added English creator and modification copyright notices for Lee Sangil / Lee Sang Il in installer, About, assembly metadata and source headers. Original author copyright retained.
 - Locked outer frame, title bar, hover panel and the behind-icons strip to near-black (#101010), regardless of calendar page theme.
 - Applied dark DWM border color on Windows 11; Windows 10 ignores unsupported border attributes.
+
+## v1.0.2 / 2026-12-08
+
+- Validate saved geometry against connected monitors; recover off-screen windows.
+- Add tray recovery and position reset, double-click recovery, and taskbar visibility in edit mode.
+- Add monitor-change checks and guard stale WorkerW callbacks.
+- Build Windows x64 installer and regression checks; actual Windows UI testing remains outstanding.

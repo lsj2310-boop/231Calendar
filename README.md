@@ -1,10 +1,12 @@
-# 231 Calendar 1.0.1
+# 231 Calendar 1.0.2
 
 ## 다운로드
 
-- [설치 파일 EXE](https://github.com/lsj2310-boop/231Calendar/raw/refs/heads/main/downloads/231Calendar_Setup_v1.0.1.exe)
-- [설치 패키지 ZIP](https://github.com/lsj2310-boop/231Calendar/raw/refs/heads/main/downloads/231Calendar_v1.0.1_Install.zip)
-- [수정 소스 ZIP](https://github.com/lsj2310-boop/231Calendar/raw/refs/heads/main/downloads/231Calendar_v1.0.1_Source.zip)
+- [최신 설치 파일 EXE (v1.0.2)](https://github.com/lsj2310-boop/231Calendar/raw/refs/heads/main/downloads/231Calendar_Setup_v1.0.2.exe)
+- [Releases](https://github.com/lsj2310-boop/231Calendar/releases)
+- [이전 버전 EXE (v1.0.1)](https://github.com/lsj2310-boop/231Calendar/raw/refs/heads/main/downloads/231Calendar_Setup_v1.0.1.exe)
+- [이전 버전 설치 패키지 ZIP](https://github.com/lsj2310-boop/231Calendar/raw/refs/heads/main/downloads/231Calendar_v1.0.1_Install.zip)
+- [이전 버전 수정 소스 ZIP](https://github.com/lsj2310-boop/231Calendar/raw/refs/heads/main/downloads/231Calendar_v1.0.1_Source.zip)
 
 Created by Lee Sangil. Copyright (C) 2026 Lee Sang Il (231 Calendar modifications).
 
@@ -13,7 +15,7 @@ Google Calendar Desktop Widget v1.3.0 기반 Windows 10/11 x64 바탕화면 위�
 
 ## 사용 방법
 
-1. `231Calendar_Setup_v1.0.1.exe`를 실행합니다.
+1. 기존 231 Calendar를 종료하고 `231Calendar_Setup_v1.0.2.exe`를 실행합니다.
 2. 필수 구성 요소가 없으면 설치 과정에서 Microsoft의 .NET 8 Desktop x64 / WebView2 Runtime을 내려받습니다. 인터넷 연결과 관리자 승인이 필요할 수 있습니다.
 3. 바탕화면의 **231 Calendar**를 실행하고 Google 계정에 직접 로그인합니다. 별도 API 키는 필요 없습니다.
 4. 창 위치와 크기를 조정한 뒤 상단 **마우스 모양 버튼**을 누르면 위젯 모드로 전환됩니다. 위젯 모드에서는 캘린더 아래의 바탕화면으로 마우스 클릭이 통과합니다.
@@ -32,7 +34,17 @@ Google Calendar Desktop Widget v1.3.0 기반 Windows 10/11 x64 바탕화면 위�
 - Google 또는 회사의 보안 정책이 내장 브라우저 로그인을 막으면 로그인할 수 없습니다. 이 버전은 로그인 정책을 우회하지 않습니다.
 - 코드 서명 인증서가 적용되지 않은 빌드입니다.
 
+## v1.0.2 변경사항
+
+- 현재 모니터 작업 영역을 벗어난 저장 창 위치 및 잘못된 크기를 검증하고 기본 위치로 복구합니다.
+- 트레이 메뉴에 **캘린더 강제 표시**, **창 위치 초기화**를 추가했습니다. 트레이 더블클릭도 강제 표시로 변경했습니다.
+- 편집 모드에서 작업표시줄 및 Alt+Tab을 지원하고 위젯 모드에서는 숨깁니다.
+- 복구 시 아이콘 뒤 배치를 해제하며 Google 로그인 프로필은 유지합니다.
+- GitHub Actions에서 Windows x64 빌드, NSIS 설치파일 생성, 설정 및 창 좌표 자동 테스트를 완료했습니다. 실제 Windows UI/멀티 모니터 검증은 아직 수행하지 않았습니다.
+
 ## 문제 해결
+
+- 실행 중인데 화면에 안 보임: 트레이 아이콘 우클릭 → **캘린더 강제 표시** 또는 **창 위치 초기화**.
 
 - 실행되지 않음: 설치 프로그램을 다시 실행해 .NET 8 **Desktop** Runtime (x64)과 Microsoft WebView2 Runtime을 확인합니다. 일반 .NET Runtime만으로는 실행되지 않습니다.
 - 로그인 오류: 인터넷 연결과 회사 계정 정책을 확인합니다. Google이 '안전하지 않은 브라우저' 오류를 표시하면 오류 내용을 전달해 주세요.
@@ -70,4 +82,4 @@ AGPL-3.0-or-later. `LICENSE`와 원저작자 표기를 유지했습니다. 수�
 
 ## 검증 범위
 
-Linux에서 Windows x64 대상 Release 빌드와 설치 프로그램 컴파일을 수행했습니다. 설정 수치 및 테마 처리의 자동 검증과 배포 파일 누락 검사를 수행했습니다. Windows 실제 UI 실행, Google 계정 로그인, 동기화, 바탕화면 배치와 화면 배율별 시각 검증은 이 환경에서 수행하지 못했습니다. 실제 Windows PC에서 해당 동작을 확인해야 합니다.
+v1.0.2는 GitHub Actions의 Windows 러너에서 Release 빌드와 설치 프로그램 컴파일을 수행했습니다. 설정 수치 및 테마 처리의 자동 검증과 배포 파일 누락 검사를 수행했습니다. Windows 실제 UI 실행, Google 계정 로그인, 동기화, 바탕화면 배치와 화면 배율별 시각 검증은 이 환경에서 수행하지 못했습니다. 실제 Windows PC에서 해당 동작을 확인해야 합니다.
