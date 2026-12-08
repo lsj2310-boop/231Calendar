@@ -1,0 +1,43 @@
+name: Publish 231 Calendar v1.0.2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v102.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish verified setup and ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -s downloads/231Calendar_Setup_v1.0.2.exe
+          mkdir -p release
+          cp downloads/231Calendar_Setup_v1.0.2.exe release/
+          (cd release && zip 231Calendar_v1.0.2_Install.zip 231Calendar_Setup_v1.0.2.exe)
+          git archive --format=zip --output=release/231Calendar_v1.0.2_Source.zip HEAD Calendar231 installer tests build.ps1 LICENSE README.md MODIFICATIONS.md .github
+          (cd release && sha256sum *.exe *.zip > SHA256SUMS.txt)
+          cat > release-notes.md <<'EOF'
+          ## 개선 사항
+          - 멀티 모니터 변경으로 창이 사라지는 문제 개선 및 위치 자동 복구
+          - 트레이 메뉴 캘린더 강제 표시, 창 위치 초기화, 더블클릭 복구
+          - 편집 모드 작업표시줄/Alt+Tab 표시
+          - 기존 Google 로그인 프로필 유지
+          
+          ## 설치
+          기존 231 Calendar를 종료한 후 EXE를 실행하세요. EXE 다운로드가 제한되면 ZIP을 사용하세요.
+          
+          Windows 10/11 x64, .NET 8 Desktop 및 WebView2 필요. Windows 빌드와 자동 테스트는 통과했으나 실제 Windows UI 검증은 미완료입니다. 코드 서명은 적용되지 않았습니다.
+          
+          Created by Lee Sangil. AGPL-3.0-or-later; original copyright retained.
+          EOF
+          if gh release view v1.0.2 >/dev/null 2>&1; then
+            gh release upload v1.0.2 release/* --clobber
+          else
+            gh release create v1.0.2 release/* --target "$GITHUB_SHA" --title "231 Calendar v1.0.2" --notes-file release-notes.md --latest
+          fi
