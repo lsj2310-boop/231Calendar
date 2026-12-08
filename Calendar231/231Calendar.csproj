@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Copyright>Copyright (C) 2026 Lee Sang Il (231 Calendar modifications); original code Copyright (C) 2026 Mahdi Kazemiesfahani. AGPL-3.0-or-later.</Copyright>
     <Product>231 Calendar</Product>
     <Description>Transparent Google Calendar desktop widget - 231 Calendar</Description>
