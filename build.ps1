@@ -13,7 +13,7 @@ $stage = Join-Path ([IO.Path]::GetTempPath()) ('231Calendar-source-'+[Guid]::New
 New-Item -ItemType Directory -Path $stage | Out-Null
 try {
     Get-ChildItem $PSScriptRoot -File -Recurse | Where-Object {
-        $_.FullName.Substring($PSScriptRoot.Length) -notmatch '(^|[\\/])(bin|obj|artifacts|\.git)([\\/]|$)'
+        $_.FullName.Substring($PSScriptRoot.Length) -notmatch '(^|[\\/])(bin|obj|artifacts|\.git|downloads)([\\/]|$)'
     } | ForEach-Object {
         $relative=$_.FullName.Substring($PSScriptRoot.Length).TrimStart('\','/')
         $target=Join-Path $stage $relative
@@ -37,6 +37,6 @@ Get-ChildItem $publish -Directory -Recurse | Sort-Object { $_.FullName.Length } 
 $lines | Set-Content installer/uninstall-files.nsh -Encoding UTF8
 $nsis=(Get-Command makensis.exe -ErrorAction SilentlyContinue).Source
 if (-not $nsis) { $nsis=Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe' }
-& $nsis "/DPAYLOAD=$publish" "/DOUTPUT=$out\231Calendar_Setup_v1.0.1.exe" installer/231Calendar.nsi
+& $nsis "/DPAYLOAD=$publish" "/DOUTPUT=$out\231Calendar_Setup_v1.0.2.exe" installer/231Calendar.nsi
 if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
-Write-Host "Created $out\231Calendar_Setup_v1.0.1.exe"
+Write-Host "Created $out\231Calendar_Setup_v1.0.2.exe"
